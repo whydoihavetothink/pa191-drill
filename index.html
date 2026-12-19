@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#edf0f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10161c" media="(prefers-color-scheme: dark)">
+<title>PA191 exam drill</title>
+<meta name="claude:search" content="A study drill for a university course on advanced computer networking. You flip flashcards that pair a protocol, algorithm or idea with the problem it solves, pick the right solution for a described problem, and practise past quiz questions with explanations. Covers IPv6, autoconfiguration, routing, SDN, TCP congestion control, QUIC, peer-to-peer, IoT, data centers, ad-hoc networks and multimedia. Flashcard app, quiz trainer, exam revision.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout idea: one narrow working column. Tabs on top, topic filter under them, then a single card you act on. */
+:root {
+  --bg: #edf0f3;
+  --surface: #ffffff;
+  --ink: #17212b;
+  --muted: #586572;
+  --line: #d3dae1;
+  --accent: #0b6470;
+  --accent-soft: #dceff1;
+  --good: #1b7443;
+  --good-soft: #e1f2e8;
+  --bad: #b3372f;
+  --bad-soft: #f9e5e3;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-term: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #10161c; --surface: #19222b; --ink: #e5eaef; --muted: #97a4b1; --line: #2d3945;
+    --accent: #62c6cf; --accent-soft: #15353a;
+    --good: #63cc8f; --good-soft: #163423; --bad: #f18d83; --bad-soft: #3c1e1b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #10161c; --surface: #19222b; --ink: #e5eaef; --muted: #97a4b1; --line: #2d3945;
+  --accent: #62c6cf; --accent-soft: #15353a;
+  --good: #63cc8f; --good-soft: #163423; --bad: #f18d83; --bad-soft: #3c1e1b;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+button, a, label, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#stage { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.short { display: none; }
+.tsel { display: none; width: 100%; font-size: 16px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.foot { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+.foot .btn { padding: 6px 12px; font-size: 13px; min-height: 0; }
+.foot .btn.armed { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--font-body); }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 56px; display: flex; flex-direction: column; gap: 16px; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.brand .code { font: 600 13px var(--font-term); color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 6px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0; }
+.meter { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { width: 120px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--good); }
+.tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px; width: 100%; }
+.tabs a { flex: 1; text-align: center; padding: 8px 10px; border-radius: 7px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: 15px; }
+.tabs a[aria-current="page"] { background: var(--accent); color: var(--surface); }
+.tabs a small { display: block; font-weight: 400; font-size: 12px; opacity: .85; }
+
+/* topic chips */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 13.5px; display: inline-flex; gap: 8px; align-items: baseline; }
+.chip b { font-weight: 500; }
+.chip span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.chip[aria-pressed="true"] span { color: var(--accent); }
+
+/* toolbar */
+.tools { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 14px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; padding: 5px 12px; font-size: 14px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.count { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* flashcard */
+.flip { display: grid; perspective: 1600px; cursor: pointer; border-radius: var(--radius); }
+.face { grid-area: 1 / 1; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 26px 28px 24px; min-height: 340px; display: flex; flex-direction: column; gap: 10px;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden; transition: transform .45s ease; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.back { transform: rotateY(180deg); }
+.flip.is-flipped .front { transform: rotateY(180deg); }
+.flip.is-flipped .back { transform: rotateY(360deg); }
+.flip.no-anim .face { transition: none; }
+@media (prefers-reduced-motion: reduce) { .face { transition: none; } }
+.eyebrow { margin: 0; font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.state { font-size: 12px; border-radius: 999px; padding: 0 8px; margin-left: auto; }
+.state.k { background: var(--good-soft); color: var(--good); }
+.state.n { background: var(--bad-soft); color: var(--bad); }
+.term { font: 600 30px/1.2 var(--font-term); margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+.term.sm { font-size: 21px; }
+.full { margin: 0; color: var(--muted); }
+.front .mid { margin: auto 0; display: flex; flex-direction: column; gap: 8px; }
+.lab { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 0; }
+.problem { font-size: 19px; line-height: 1.5; margin: 0; max-width: 62ch; }
+.ask { margin: 0; color: var(--muted); font-size: 14px; }
+.sec { margin: 0; max-width: 68ch; }
+.sec + .lab { margin-top: 6px; }
+.remember { margin: 8px 0 0; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; max-width: 68ch; }
+.remember b { color: var(--accent); font-weight: 600; }
+
+/* buttons */
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.row .grow { flex: 1; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 9px 16px; font-weight: 500; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn.good { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.btn.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.btn.ghost { background: none; color: var(--muted); }
+.btn kbd { font: 500 11px var(--font-term); opacity: .7; margin-left: 6px; border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; }
+.btn:disabled { opacity: .4; cursor: default; }
+.keys { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+/* question panels */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 26px; display: flex; flex-direction: column; gap: 14px; }
+.story { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; font-size: 14.5px; margin: 0; }
+.story b { color: var(--accent); }
+.qtext { font-size: 17.5px; line-height: 1.55; margin: 0; max-width: 70ch; }
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 10px 14px; display: flex; gap: 12px; align-items: baseline; line-height: 1.45; }
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt .k { font: 500 12px var(--font-term); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; flex: none; }
+.opt .t { font: 600 15.5px var(--font-term); }
+.opt .f { color: var(--muted); font-size: 13.5px; }
+.opt:disabled { cursor: default; color: inherit; }
+.opt.right { background: var(--good-soft); border-color: var(--good); }
+.opt.wrong { background: var(--bad-soft); border-color: var(--bad); }
+.opt .mark { margin-left: auto; font-size: 13px; font-weight: 600; flex: none; }
+.opt.right .mark { color: var(--good); }
+.opt.wrong .mark { color: var(--bad); }
+.fb { border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.fb.ok { background: var(--good-soft); }
+.fb.no { background: var(--bad-soft); }
+.fb h3 { margin: 0; font-size: 16px; }
+.fb.ok h3 { color: var(--good); }
+.fb.no h3 { color: var(--bad); }
+.fb p { margin: 0; max-width: 70ch; }
+.fb .tn { font: 600 15px var(--font-term); }
+.dots { display: flex; flex-wrap: wrap; gap: 5px; }
+.dot { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); font: 500 12px var(--font-term); color: var(--muted); padding: 0; }
+.dot.r { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.dot.w { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.dot.cur { outline: 2px solid var(--ink); outline-offset: 1px; }
+.big { font: 600 34px var(--font-term); margin: 0; }
+.muted { color: var(--muted); }
+h2.h { font-size: 18px; margin: 0; }
+@media (max-width: 640px) {
+  /* Phone: one thumb. Topic picker becomes a menu, the card shows one side at a time, the action buttons stay at the bottom edge. */
+  .wrap { padding: 12px max(12px, env(safe-area-inset-right)) 20px max(12px, env(safe-area-inset-left)); gap: 12px; }
+  .long { display: none; } .short { display: inline; }
+  h1 { font-size: 18px; }
+  .bar { width: 64px; }
+  .tabs a { padding: 6px 4px; font-size: 14px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .tabs a small { display: none; }
+  .chips .chip[data-topic] { display: none; }
+  .tsel { display: block; }
+  .chip { padding: 9px 14px; font-size: 14.5px; }
+  .tools { gap: 6px 14px; }
+  .seg button { padding: 8px 14px; }
+  .check { min-height: 36px; }
+  .check input { width: 20px; height: 20px; }
+  .flip { perspective: none; }
+  .face { transform: none !important; transition: none; padding: 18px 16px; min-height: 44vh; }
+  .flip:not(.is-flipped) .back, .flip.is-flipped .front { display: none; }
+  .term { font-size: 24px; }
+  .term.sm { font-size: 19px; }
+  .problem { font-size: 17px; }
+  .panel { padding: 16px 14px; gap: 12px; }
+  .qtext { font-size: 16.5px; }
+  .opt { padding: 13px 12px; min-height: 50px; gap: 10px; }
+  .opt .k, .btn kbd, .keys, .lbl { display: none; }
+  .btn { padding: 12px 14px; min-height: 48px; }
+  .stick { position: sticky; bottom: 0; z-index: 2; flex-wrap: nowrap; gap: 8px; background: var(--bg); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }
+  .panel .stick { background: var(--surface); margin: 0 -14px -16px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); border-radius: 0 0 var(--radius) var(--radius); }
+  .stick .btn.primary, .stick .btn.good, .stick .btn.bad { flex: 1; }
+  #ctl .grow { display: none; }
+  .dots { display: grid; grid-template-columns: repeat(10, 1fr); }
+  .dot { width: auto; height: 34px; }
+  .count { margin-left: 0; }
+  .tools .count:last-child { margin-left: auto; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="code">PA191</span><h1>Exam drill</h1></div>
+    <div class="meter" id="meter"></div>
+    <nav class="tabs" id="tabs" aria-label="Drill mode">
+      <a href="#cards" data-view="cards">Flashcards<small>flip and rate yourself</small></a>
+      <a href="#pick" data-view="pick"><span class="long">Which solution?</span><span class="short">Solve</span><small>problem → pick the answer</small></a>
+      <a href="#quiz" data-view="quiz"><span class="long">Past quiz questions</span><span class="short">Past quiz</span><small>P2P and MANET quizzes</small></a>
+    </nav>
+  </header>
+  <div class="chips" id="chips"></div>
+  <main id="stage"></main>
+  <footer class="foot"><span>Your progress is saved in this browser, on this device.</span><button class="btn ghost" id="reset" data-act="reset">Reset progress</button></footer>
+</div>
+
+<script src="cards.js"></script>
+<script src="quiz.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var slug = function (s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
+  var shuf = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+
+  var CARDS = window.CARDS, TOPICS = window.TOPICS, QUIZ = window.QUIZ, SETS = window.QUIZ_SETS;
+  var BY = {}, TOPIC = {};
+  CARDS.forEach(function (c) { c.id = slug(c.n); if (BY[c.id]) console.warn("duplicate card id", c.id); BY[c.id] = c; });
+  TOPICS.forEach(function (t) { TOPIC[t[0]] = { title: t[1], src: t[2] }; });
+
+  /* What you rated is kept in this browser only. */
+  var KEY = "pa191-drill-v1";
+  var store = { status: {}, topic: "all", dir: "term", open: false, shuffle: false };
+  try { var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && raw.status) Object.assign(store, raw); } catch (e) {}
+  if (store.topic !== "all" && !TOPIC[store.topic]) store.topic = "all";
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+  /* Where you are (deck position, quiz answers, score) is kept too, so closing the tab loses nothing. */
+  var SKEY = "pa191-drill-session-v1";
+  var saveS = function () { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} };
+  var loadS = function () { try { return JSON.parse(localStorage.getItem(SKEY) || "null"); } catch (e) { return null; } };
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
+
+  /* Session state: plain JSON so the page can hand it over on reload. */
+  var S = { view: "cards", deck: [], pos: 0, flipped: false, pq: null, pick: null, score: { r: 0, w: 0 },
+            qset: "all", qretry: null, qpos: 0, qans: {}, qord: {} };
+
+  function pool() { return CARDS.filter(function (c) { return store.topic === "all" || c.t === store.topic; }); }
+  function buildDeck() {
+    var p = pool();
+    if (store.open) p = p.filter(function (c) { return store.status[c.id] !== "k"; });
+    var ids = p.map(function (c) { return c.id; });
+    S.deck = store.shuffle ? shuf(ids) : ids; S.pos = 0; S.flipped = false;
+  }
+  function known(list) { return list.filter(function (c) { return store.status[c.id] === "k"; }).length; }
+
+  /* ── header pieces ── */
+  function renderMeter() {
+    var k = known(CARDS), n = CARDS.length;
+    $("#meter").innerHTML = "<span><span class='long'>You know </span>" + k + " of " + n + "<span class='long'> cards</span><span class='short'> known</span></span><span class='bar'><i style='width:" + (100 * k / n) + "%'></i></span>";
+  }
+  function renderTabs() {
+    document.querySelectorAll("#tabs a").forEach(function (a) {
+      if (a.dataset.view === S.view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+  }
+  function renderChips() {
+    var el = $("#chips");
+    if (S.view === "quiz") {
+      var sets = [["all", "All questions", QUIZ.length],
+                  ["p2p", "P2P quiz", QUIZ.filter(function (q) { return q.s === "p2p"; }).length],
+                  ["manet", "MANET quiz", QUIZ.filter(function (q) { return q.s !== "p2p"; }).length]];
+      el.innerHTML = sets.map(function (s) {
+        return "<button class='chip' data-qset='" + s[0] + "' aria-pressed='" + (S.qset === s[0] && !S.qretry) + "'><b>" + s[1] + "</b><span>" + s[2] + "</span></button>";
+      }).join("");
+      return;
+    }
+    var h = "<button class='chip' data-topic='all' aria-pressed='" + (store.topic === "all") + "'><b>All topics</b><span>" + known(CARDS) + "/" + CARDS.length + "</span></button>";
+    TOPICS.forEach(function (t) {
+      var list = CARDS.filter(function (c) { return c.t === t[0]; });
+      h += "<button class='chip' data-topic='" + t[0] + "' aria-pressed='" + (store.topic === t[0]) + "' title='" + esc(t[2]) + "'><b>" + esc(t[1]) + "</b><span>" + known(list) + "/" + list.length + "</span></button>";
+    });
+    var sel = "<select class='tsel' id='topic-sel' aria-label='Topic'><option value='all'" + (store.topic === "all" ? " selected" : "") + ">All topics · " + known(CARDS) + "/" + CARDS.length + "</option>";
+    TOPICS.forEach(function (t) {
+      var list = CARDS.filter(function (c) { return c.t === t[0]; });
+      sel += "<option value='" + t[0] + "'" + (store.topic === t[0] ? " selected" : "") + ">" + esc(t[1]) + " · " + known(list) + "/" + list.length + "</option>";
+    });
+    el.innerHTML = sel + "</select>" + h;
+  }
+  function setTopic(t) { store.topic = t; save(); buildDeck(); S.pq = null; S.pick = null; render(); }
+  /* On a phone the next card should start at the top, and the explanation should be in view after answering. */
+  function toTop() { var r = $("#stage").getBoundingClientRect(); if (r.top < 0) window.scrollBy(0, r.top - 8); }
+  function showFb() {
+    var fb = document.querySelector(".fb"); if (!fb) return;
+    var r = fb.getBoundingClientRect();
+    if (r.bottom > window.innerHeight - 80) window.scrollBy({ top: Math.min(r.top - 12, r.bottom - window.innerHeight + 90), behavior: "smooth" });
+  }
+
+  /* ── flashcards ── */
+  function backHtml(c, withProblem) {
+    var h = "<h2 class='term sm'>" + esc(c.n) + "</h2>" + (c.f ? "<p class='full'>" + esc(c.f) + "</p>" : "");
+    if (withProblem) h += "<p class='lab'>The problem it solves</p><p class='sec'>" + esc(c.q) + "</p>";
+    h += "<p class='lab'>How it works</p><p class='sec'>" + esc(c.a) + "</p>";
+    h += "<p class='lab'>When and why</p><p class='sec'>" + esc(c.w) + "</p>";
+    if (c.r) h += "<p class='remember'><b>Remember:</b> " + esc(c.r) + "</p>";
+    return h;
+  }
+  function renderCards() {
+    var st = $("#stage"), h = "";
+    h += "<div class='tools'>" +
+      "<span>Show first:</span><span class='seg'>" +
+      "<button data-dir='term' aria-pressed='" + (store.dir === "term") + "'>Name</button>" +
+      "<button data-dir='problem' aria-pressed='" + (store.dir === "problem") + "'>Problem</button></span>" +
+      "<label class='check'><input type='checkbox' id='only-open'" + (store.open ? " checked" : "") + "> Only cards I don't know yet</label>" +
+      "<label class='check'><input type='checkbox' id='do-shuffle'" + (store.shuffle ? " checked" : "") + "> Shuffle</label>" +
+      "<span class='count'>" + (S.deck.length ? Math.min(S.pos + 1, S.deck.length) + " / " + S.deck.length : "0 cards") + "</span></div>";
+
+    if (!S.deck.length) {
+      h += "<div class='panel'><h2 class='h'>No cards left here</h2><p class='muted' style='margin:0'>You marked every card in this topic as known. Untick \"Only cards I don't know yet\" to see them again, or pick another topic.</p></div>";
+      st.innerHTML = h; return;
+    }
+    if (S.pos >= S.deck.length) {
+      var list = S.deck.map(function (id) { return BY[id]; }), k = known(list), miss = list.length - k;
+      h += "<div class='panel'><h2 class='h'>End of this round</h2><p class='big'>" + k + " / " + list.length + "</p>" +
+        "<p class='muted' style='margin:0'>" + (miss ? miss + " card" + (miss > 1 ? "s" : "") + " still to learn in this deck." : "You know every card in this deck.") + "</p>" +
+        "<div class='row'>" + (miss ? "<button class='btn primary' data-act='missed'>Go through the " + miss + " I missed</button>" : "") +
+        "<button class='btn' data-act='again'>Start this deck again</button></div></div>";
+      st.innerHTML = h; return;
+    }
+    var c = BY[S.deck[S.pos]], t = TOPIC[c.t], s = store.status[c.id];
+    var eyebrow = "<p class='eyebrow'><span>" + esc(t.title) + "</span><span>·</span><span>" + esc(t.src) + "</span>" +
+      (s ? "<span class='state " + s + "'>" + (s === "k" ? "you knew this" : "come back to this") + "</span>" : "") + "</p>";
+    var front = store.dir === "term"
+      ? "<div class='mid'><h2 class='term'>" + esc(c.n) + "</h2>" + (c.f ? "<p class='full'>" + esc(c.f) + "</p>" : "") + "</div>" +
+        "<p class='ask'>Say it in your own words: what is it, what problem does it solve, when would you use it?</p>"
+      : "<div class='mid'><p class='lab'>The situation</p><p class='problem'>" + esc(c.q) + "</p></div>" +
+        "<p class='ask'>Which protocol, algorithm or idea fits here?</p>";
+    h += "<div class='flip no-anim" + (S.flipped ? " is-flipped" : "") + "' id='flip' role='button' tabindex='0' aria-label='Flip the card'>" +
+      "<div class='face front'>" + eyebrow + front + "</div>" +
+      "<div class='face back'>" + eyebrow + backHtml(c, store.dir === "term") + "</div></div>";
+    h += "<div class='row stick' id='ctl'></div>";
+    h += "<p class='keys'>Keys: Space flips the card · ← → move between cards · after flipping, 1 = not yet, 2 = knew it</p>";
+    st.innerHTML = h;
+    syncFlip();
+  }
+  function syncFlip() {
+    var f = $("#flip"); if (!f) return;
+    f.classList.toggle("is-flipped", S.flipped);
+    f.querySelector(".front").setAttribute("aria-hidden", S.flipped);
+    f.querySelector(".back").setAttribute("aria-hidden", !S.flipped);
+    var prev = "<button class='btn ghost' data-act='prev'" + (S.pos === 0 ? " disabled" : "") + " aria-label='Back'>←<span class='lbl'> Back</span></button>";
+    var next = "<button class='btn ghost' data-act='next' aria-label='Skip'><span class='lbl'>Skip </span>→</button>";
+    $("#ctl").innerHTML = S.flipped
+      ? prev + "<span class='grow'></span><button class='btn bad' data-act='no'>Not yet<kbd>1</kbd></button><button class='btn good' data-act='yes'>Knew it<kbd>2</kbd></button><span class='grow'></span>" + next
+      : prev + "<span class='grow'></span><button class='btn primary' data-act='flip'>Flip the card<kbd>Space</kbd></button><span class='grow'></span>" + next;
+  }
+  function flip() { if (!$("#flip")) return; S.flipped = !S.flipped; $("#flip").classList.remove("no-anim"); syncFlip(); saveS(); toTop(); }
+  function move(d) { var p = S.pos + d; if (p < 0) return; S.pos = Math.min(p, S.deck.length); S.flipped = false; render(); toTop(); }
+  function rate(v) { if (S.pos >= S.deck.length) return; store.status[S.deck[S.pos]] = v; save(); S.pos++; S.flipped = false; render(); toTop(); }
+
+  /* ── which solution? ── */
+  function newPick() {
+    if (!S.pq || !S.pq.length) {
+      var ids = shuf(pool().filter(function (c) { return !c.x; }).map(function (c) { return c.id; }));
+      ids.sort(function (a, b) { return (store.status[a] === "k") - (store.status[b] === "k"); }); // unknown cards first
+      S.pq = ids;
+    }
+    var id = S.pq.shift(), c = BY[id];
+    var cand = CARDS.filter(function (d) {
+      return d.t === c.t && !d.x && d.id !== id && (c.avoid || []).indexOf(d.n) < 0 && (d.avoid || []).indexOf(c.n) < 0;
+    }).map(function (d) { return d.id; });
+    S.pick = { id: id, opts: shuf([id].concat(shuf(cand).slice(0, 3))), chosen: null };
+  }
+  function renderPick() {
+    if (!S.pick || !BY[S.pick.id] || (store.topic !== "all" && BY[S.pick.id].t !== store.topic)) { S.pq = null; newPick(); }
+    var p = S.pick, c = BY[p.id], t = TOPIC[c.t], done = p.chosen !== null, h = "";
+    h += "<div class='tools'><span>This session: <b style='color:var(--good)'>" + S.score.r + " right</b>, <b style='color:var(--bad)'>" + S.score.w + " wrong</b></span>" +
+      "<span class='count'>Cards you miss come back a few questions later.</span></div>";
+    h += "<div class='panel'><p class='eyebrow'><span>" + esc(t.title) + "</span><span>·</span><span>" + esc(t.src) + "</span></p>" +
+      "<p class='lab'>The situation</p><p class='qtext'>" + esc(c.q) + "</p><p class='ask'>Which one fits?</p><div class='opts'>";
+    p.opts.forEach(function (id, i) {
+      var o = BY[id], cls = "", mark = "";
+      if (done && id === p.id) { cls = " right"; mark = "<span class='mark'>correct</span>"; }
+      else if (done && id === p.chosen) { cls = " wrong"; mark = "<span class='mark'>your pick</span>"; }
+      h += "<button class='opt" + cls + "' data-pick='" + id + "'" + (done ? " disabled" : "") + "><span class='k'>" + (i + 1) + "</span><span><span class='t'>" + esc(o.n) + "</span>" +
+        (o.f ? " <span class='f'>" + esc(o.f) + "</span>" : "") + "</span>" + mark + "</button>";
+    });
+    h += "</div>";
+    if (done) {
+      var ok = p.chosen === p.id, x = BY[p.chosen];
+      h += "<div class='fb " + (ok ? "ok" : "no") + "'><h3>" + (ok ? "Correct." : "Not quite.") + "</h3>";
+      if (!ok) h += "<p>You picked <span class='tn'>" + esc(x.n) + "</span>. That one is for a different situation: " + esc(x.q) + "</p>" +
+        "<p>The answer here is <span class='tn'>" + esc(c.n) + "</span>" + (c.f ? " (" + esc(c.f) + ")" : "") + ".</p>";
+      h += "<p><b>How it works:</b> " + esc(c.a) + "</p><p><b>When and why:</b> " + esc(c.w) + "</p>" +
+        (c.r ? "<p><b>Remember:</b> " + esc(c.r) + "</p>" : "") + "</div>" +
+        "<div class='row stick'><span class='grow'></span><button class='btn primary' data-act='pnext'>Next question<kbd>Enter</kbd></button></div>";
+    }
+    h += "</div>";
+    $("#stage").innerHTML = h;
+  }
+  function answerPick(id) {
+    var p = S.pick; if (!p || p.chosen !== null) return;
+    p.chosen = id;
+    if (id === p.id) S.score.r++;
+    else { S.score.w++; store.status[p.id] = "n"; save(); if (!S.pq) S.pq = []; S.pq.splice(Math.min(3, S.pq.length), 0, p.id); }
+    render(); showFb();
+  }
+
+  /* ── past quiz questions ── */
+  function qlist() {
+    if (S.qretry) return S.qretry;
+    return QUIZ.map(function (q, i) { return i; }).filter(function (i) {
+      return S.qset === "all" || (S.qset === "p2p" ? QUIZ[i].s === "p2p" : QUIZ[i].s !== "p2p");
+    });
+  }
+  function renderQuiz() {
+    var list = qlist(), h = "";
+    var right = list.filter(function (i) { return S.qans[i] === QUIZ[i].c; }).length;
+    var answered = list.filter(function (i) { return S.qans[i] != null; }).length;
+    h += "<div class='dots' aria-label='Questions'>" + list.map(function (i, n) {
+      var a = S.qans[i], cls = a == null ? "" : (a === QUIZ[i].c ? " r" : " w");
+      return "<button class='dot" + cls + (n === S.qpos ? " cur" : "") + "' data-qgo='" + n + "' aria-label='Question " + (n + 1) + "'>" + (n + 1) + "</button>";
+    }).join("") + "</div>";
+    if (S.qpos >= list.length) {
+      var wrong = list.filter(function (i) { return S.qans[i] != null && S.qans[i] !== QUIZ[i].c; });
+      h += "<div class='panel'><h2 class='h'>" + (S.qretry ? "Retry round finished" : "Quiz finished") + "</h2><p class='big'>" + right + " / " + list.length + "</p>" +
+        "<p class='muted' style='margin:0'>" + (answered < list.length ? (list.length - answered) + " not answered. " : "") +
+        (wrong.length ? "Go through the ones you missed again. The exam may reuse these questions." : "All correct.") + "</p><div class='row'>" +
+        (wrong.length ? "<button class='btn primary' data-act='qwrong'>Retry the " + wrong.length + " I got wrong</button>" : "") +
+        "<button class='btn' data-act='qreset'>Start over</button></div></div>";
+      $("#stage").innerHTML = h; return;
+    }
+    var qi = list[S.qpos], q = QUIZ[qi], set = SETS[q.s], ans = S.qans[qi], done = ans != null;
+    if (!S.qord[qi]) S.qord[qi] = shuf(q.o.map(function (o, i) { return i; }));
+    h += "<div class='panel'><p class='eyebrow'><span>" + esc(set.title) + "</span><span>·</span><span>Question " + (S.qpos + 1) + " of " + list.length + "</span></p>" +
+      "<p class='story'><b>Scenario:</b> " + esc(set.story) + "</p><p class='qtext'>" + esc(q.q) + "</p><div class='opts'>";
+    S.qord[qi].forEach(function (oi, n) {
+      var cls = "", mark = "";
+      if (done && oi === q.c) { cls = " right"; mark = "<span class='mark'>correct</span>"; }
+      else if (done && oi === ans) { cls = " wrong"; mark = "<span class='mark'>your pick</span>"; }
+      h += "<button class='opt" + cls + "' data-qans='" + oi + "'" + (done ? " disabled" : "") + "><span class='k'>" + (n + 1) + "</span><span>" + esc(q.o[oi]) + "</span>" + mark + "</button>";
+    });
+    h += "</div>";
+    if (done) {
+      var ok = ans === q.c;
+      h += "<div class='fb " + (ok ? "ok" : "no") + "'><h3>" + (ok ? "Correct." : "Not quite.") + "</h3>" +
+        (ok ? "" : "<p><b>Correct answer:</b> " + esc(q.o[q.c]) + "</p>") + "<p><b>Why:</b> " + esc(q.e) + "</p></div>";
+    }
+    h += "<div class='row stick'><button class='btn ghost' data-act='qprev'" + (S.qpos === 0 ? " disabled" : "") + " aria-label='Back'>←<span class='lbl'> Back</span></button><span class='grow'></span>" +
+      "<button class='btn" + (done ? " primary" : " ghost") + "' data-act='qnext'>" + (done ? (S.qpos === list.length - 1 ? "See result" : "Next question") + "<kbd>Enter</kbd>" : "Skip →") + "</button></div></div>";
+    $("#stage").innerHTML = h;
+  }
+
+  /* ── wiring ── */
+  function render() {
+    renderMeter(); renderTabs(); renderChips();
+    if (S.view === "pick") renderPick(); else if (S.view === "quiz") renderQuiz(); else renderCards();
+    saveS();
+  }
+  function answerQuiz(oi) { var qi = qlist()[S.qpos]; if (qi == null || S.qans[qi] != null) return; S.qans[qi] = oi; render(); showFb(); }
+  var armed = 0;
+  function reset() {
+    var b = $("#reset");
+    if (!armed) { b.textContent = "Tap again to erase everything"; b.classList.add("armed"); armed = setTimeout(disarm, 4000); return; }
+    disarm();
+    try { localStorage.removeItem(KEY); localStorage.removeItem(SKEY); } catch (e) {}
+    store.status = {}; store.topic = "all"; store.open = false;
+    S.pq = null; S.pick = null; S.score = { r: 0, w: 0 }; S.qset = "all"; S.qretry = null; S.qpos = 0; S.qans = {}; S.qord = {};
+    buildDeck(); render(); window.scrollTo(0, 0);
+  }
+  function disarm() { clearTimeout(armed); armed = 0; var b = $("#reset"); b.textContent = "Reset progress"; b.classList.remove("armed"); }
+  function setView(v) { S.view = (v === "pick" || v === "quiz") ? v : "cards"; render(); }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-topic],[data-qset],[data-dir],[data-act],[data-pick],[data-qans],[data-qgo],#flip");
+    if (!b) return;
+    var d = b.dataset;
+    if (b.id === "flip") { if (!String(window.getSelection())) flip(); return; }
+    if (d.topic) { setTopic(d.topic); return; }
+    if (d.qset) { S.qset = d.qset; S.qretry = null; S.qpos = 0; render(); return; }
+    if (d.dir) { store.dir = d.dir; save(); S.flipped = false; render(); return; }
+    if (d.pick) { answerPick(d.pick); return; }
+    if (d.qans) { answerQuiz(+d.qans); return; }
+    if (d.qgo) { S.qpos = +d.qgo; render(); return; }
+    switch (d.act) {
+      case "flip": flip(); break;
+      case "prev": move(-1); break;
+      case "next": move(1); break;
+      case "no": rate("n"); break;
+      case "yes": rate("k"); break;
+      case "missed": store.open = true; save(); buildDeck(); render(); break;
+      case "again": buildDeck(); render(); break;
+      case "pnext": newPick(); render(); toTop(); break;
+      case "qprev": if (S.qpos > 0) { S.qpos--; render(); toTop(); } break;
+      case "qnext": S.qpos++; render(); toTop(); break;
+      case "reset": reset(); break;
+      case "qwrong": var l = qlist().filter(function (i) { return S.qans[i] != null && S.qans[i] !== QUIZ[i].c; });
+        l.forEach(function (i) { delete S.qans[i]; delete S.qord[i]; }); S.qretry = l; S.qpos = 0; render(); break;
+      case "qreset": S.qretry = null; S.qans = {}; S.qord = {}; S.qpos = 0; render(); break;
+    }
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.id === "topic-sel") { setTopic(e.target.value); return; }
+    if (e.target.id === "only-open") { store.open = e.target.checked; save(); buildDeck(); render(); }
+    if (e.target.id === "do-shuffle") { store.shuffle = e.target.checked; save(); buildDeck(); render(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = e.target.tagName, onControl = tag === "BUTTON" || tag === "A" || tag === "INPUT" || tag === "SELECT";
+    var k = e.key;
+    if (S.view === "cards") {
+      if ((k === " " || k === "Enter") && !onControl) { e.preventDefault(); flip(); }
+      else if (k === "ArrowRight") move(1);
+      else if (k === "ArrowLeft") move(-1);
+      else if (S.flipped && k === "1") rate("n");
+      else if (S.flipped && k === "2") rate("k");
+    } else if (S.view === "pick" && S.pick) {
+      if (S.pick.chosen === null && /^[1-4]$/.test(k) && S.pick.opts[k - 1]) answerPick(S.pick.opts[k - 1]);
+      else if (S.pick.chosen !== null && (k === "ArrowRight" || (k === "Enter" && !onControl))) { newPick(); render(); }
+    } else if (S.view === "quiz") {
+      var list = qlist(), qi = list[S.qpos];
+      if (qi == null) return;
+      if (S.qans[qi] == null && /^[1-4]$/.test(k) && S.qord[qi] && S.qord[qi][k - 1] != null) answerQuiz(S.qord[qi][k - 1]);
+      else if (k === "ArrowRight" || (k === "Enter" && !onControl && S.qans[qi] != null)) { S.qpos++; render(); }
+      else if (k === "ArrowLeft" && S.qpos > 0) { S.qpos--; render(); }
+    }
+  });
+  /* Swipe the card sideways: left = next card, right = previous one. */
+  var sw = null;
+  document.addEventListener("touchstart", function (e) {
+    sw = (S.view === "cards" && e.touches.length === 1 && e.target.closest("#flip")) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (!sw) return;
+    var t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y; sw = null;
+    if (Math.abs(dx) > 70 && Math.abs(dy) < 40) move(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  window.addEventListener("pagehide", function () { save(); saveS(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { save(); saveS(); } });
+
+  window.addEventListener("hashchange", function () { setView(location.hash.slice(1)); });
+  document.querySelectorAll("#tabs a").forEach(function (a) {
+    a.addEventListener("click", function () { setView(a.dataset.view); });
+  });
+
+  /* A markdown export of the page gets every card, not only the one on screen. */
+  window.addEventListener("claude:export", function (e) {
+    try {
+      e.detail.setRows("#stage", CARDS.map(function (c) {
+        return { Topic: TOPIC[c.t].title, Name: c.n + (c.f ? " (" + c.f + ")" : ""), Problem: c.q, "How it works": c.a, "When and why": c.w, Remember: c.r || "",
+                 "My rating": store.status[c.id] === "k" ? "knew it" : store.status[c.id] === "n" ? "not yet" : "" };
+      }));
+    } catch (err) {}
+  });
+
+  function start(d) {
+    buildDeck();
+    var old = (d && d.S) || loadS(), has = function (id) { return !!BY[id]; };
+    if (old && typeof old === "object") {
+      Object.assign(S, old);
+      S.deck = (Array.isArray(S.deck) ? S.deck : []).filter(has);
+      if (!S.deck.length && !store.open) buildDeck();
+      S.pos = Math.max(0, Math.min(S.pos | 0, S.deck.length));
+      S.pq = Array.isArray(S.pq) ? S.pq.filter(has) : null;
+      var p = S.pick;
+      if (p && !(has(p.id) && Array.isArray(p.opts) && p.opts.every(has) && (p.chosen === null || has(p.chosen)))) S.pick = null;
+      if (!S.score || typeof S.score.r !== "number") S.score = { r: 0, w: 0 };
+      var okq = function (i) { return QUIZ[i] != null; };
+      S.qans = S.qans || {}; S.qord = S.qord || {};
+      Object.keys(S.qans).forEach(function (i) { if (!okq(i)) delete S.qans[i]; });
+      Object.keys(S.qord).forEach(function (i) { if (!okq(i) || S.qord[i].length !== QUIZ[i].o.length) delete S.qord[i]; });
+      S.qretry = Array.isArray(S.qretry) ? S.qretry.filter(okq) : null;
+      if (["all", "p2p", "manet"].indexOf(S.qset) < 0) S.qset = "all";
+    }
+    var h = location.hash.slice(1);
+    if (h === "cards" || h === "pick" || h === "quiz") S.view = h;
+    render();
+  }
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(function () { return { S: S }; });
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>
