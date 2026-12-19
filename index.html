@@ -7,6 +7,13 @@
 <meta name="theme-color" content="#10161c" media="(prefers-color-scheme: dark)">
 <title>PA191 exam drill</title>
 <meta name="claude:search" content="A study drill for a university course on advanced computer networking. You flip flashcards that pair a protocol, algorithm or idea with the problem it solves, pick the right solution for a described problem, and practise past quiz questions with explanations. Covers IPv6, autoconfiguration, routing, SDN, TCP congestion control, QUIC, peer-to-peer, IoT, data centers, ad-hoc networks and multimedia. Flashcard app, quiz trainer, exam revision.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PA191 drill">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
@@ -574,6 +581,12 @@ h2.h { font-size: 18px; margin: 0; }
     if (h === "cards" || h === "pick" || h === "quiz") S.view = h;
     render();
   }
+  /* Offline copy for the Home Screen app. Only where a service worker can run (the hosted site). */
+  try {
+    if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude/.test(location.hostname)) {
+      window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+    }
+  } catch (e) {}
   var hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(function () { return { S: S }; });
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
